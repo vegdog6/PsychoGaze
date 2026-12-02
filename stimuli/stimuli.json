@@ -1,0 +1,56 @@
+{
+  "sr": 22050,
+  "pairs": [
+    [
+      "moon",
+      "fish"
+    ],
+    [
+      "star",
+      "vase"
+    ],
+    [
+      "snake",
+      "man"
+    ]
+  ],
+  "source": "say",
+  "items": {
+    "fish": {
+      "audio": "audio/fish.wav",
+      "noun_onset": 0.781,
+      "dur": 1.5144,
+      "image": "images/fish.png"
+    },
+    "man": {
+      "audio": "audio/man.wav",
+      "noun_onset": 0.781,
+      "dur": 1.4969,
+      "image": "images/man.png"
+    },
+    "moon": {
+      "audio": "audio/moon.wav",
+      "noun_onset": 0.781,
+      "dur": 1.4924,
+      "image": "images/moon.png"
+    },
+    "snake": {
+      "audio": "audio/snake.wav",
+      "noun_onset": 0.781,
+      "dur": 1.5727,
+      "image": "images/snake.png"
+    },
+    "star": {
+      "audio": "audio/star.wav",
+      "noun_onset": 0.781,
+      "dur": 1.5758,
+      "image": "images/star.png"
+    },
+    "vase": {
+      "audio": "audio/vase.wav",
+      "noun_onset": 0.781,
+      "dur": 1.5542,
+      "image": "images/vase.png"
+    }
+  }
+}
