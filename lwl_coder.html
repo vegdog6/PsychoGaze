@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LWL 逐帧人工标注</title>
+<style>
+:root{
+  --bg:#f6f7f5; --panel:#ffffff; --ink:#1d2622; --muted:#5b6862; --line:#d5dbd7;
+  --left:#2f6fb5; --right:#c86a1d; --away:#8a938e; --unknown:#2b2b2b; --empty:#ffffff;
+  --accent:#1f7a5c; --warn:#a33a2a;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme:dark;
+    --bg:#151918; --panel:#1f2523; --ink:#e7ece9; --muted:#9aa6a0; --line:#36403c;
+    --left:#5b9be0; --right:#e08a43; --away:#7d8782; --unknown:#d9d9d9; --empty:#2a312e;
+    --accent:#4fbf94; --warn:#ef7b6a;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px}
+h1{font-size:24px;margin:0 0 6px}
+h2{font-size:16px;margin:18px 0 6px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+label.f{display:grid;grid-template-columns:9em 1fr;gap:8px;align-items:center;margin:6px 0}
+button{font:inherit;padding:6px 12px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+input[type=text]{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.muted{color:var(--muted)}
+.warn{color:var(--warn)}
+#coder[hidden],#setup[hidden]{display:none}
+.top{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.big{font-size:20px;font-weight:650}
+.videoWrap{background:#000;border-radius:8px;overflow:hidden;display:flex;justify-content:center}
+video{max-width:100%;max-height:58vh;display:block}
+video.mirror{transform:scaleX(-1)}
+.tl{width:100%;overflow-x:auto}
+canvas{display:block;width:100%;height:64px;cursor:pointer}
+.keys{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--line)}
+kbd{font:600 13px/1 ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:2px 5px;background:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.status{min-height:1.4em}
+</style>
+</head>
+<body>
+<main>
+<h1>LWL 逐帧人工标注</h1>
+<p class="muted">标注时看不到目标是哪张图，以免影响判断。只标每轮名词出现前 1 秒到出现后 2.5 秒。</p>
+
+<section id="setup" class="panel">
+  <h2>1. 载入文件</h2>
+  <label class="f">视频（H.264）<input id="fVideo" type="file" accept="video/*"></label>
+  <label class="f">log.csv<input id="fLog" type="file" accept=".csv"></label>
+  <label class="f">trials.csv<input id="fTrials" type="file" accept=".csv"></label>
+  <label class="f">标注者名字<input id="coderName" type="text" placeholder="例如 mw"></label>
+  <label class="f">继续之前的标注<input id="fResume" type="file" accept=".csv"></label>
+  <p class="muted">最后一项可选：载入之前导出的标注 CSV，从上次的进度继续。</p>
+  <div class="row"><button id="startBtn" class="primary" disabled>开始标注</button></div>
+  <p id="setupMsg" class="status muted">请载入视频、log.csv、trials.csv，并填写名字</p>
+</section>
+
+<section id="coder" hidden>
+  <div class="panel">
+    <div class="top">
+      <span class="big" id="trialLabel">第 1 / 24 轮</span>
+      <span id="frameLabel"></span>
+      <span id="timeLabel"></span>
+      <span id="curLabel"></span>
+      <span id="progress" class="muted"></span>
+    </div>
+  </div>
+  <div class="videoWrap"><video id="video" class="mirror" muted playsinline preload="auto"></video></div>
+  <div class="panel">
+    <div class="tl"><canvas id="timeline" aria-label="本轮时间轴，每格一帧"></canvas></div>
+    <p class="muted" style="margin:6px 0 0">每格是一帧，黑色竖线是名词出现时刻，红框是当前帧。点击格子可跳到那一帧。</p>
+  </div>
+  <div class="panel">
+    <div class="keys">
+      <span><kbd>1</kbd> <span class="sw" style="background:var(--left)"></span>看屏幕左边</span>
+      <span><kbd>2</kbd> <span class="sw" style="background:var(--right)"></span>看屏幕右边</span>
+      <span><kbd>3</kbd> <span class="sw" style="background:var(--away)"></span>别处 / 中间 / 正在移动</span>
+      <span><kbd>4</kbd> <span class="sw" style="background:var(--unknown)"></span>看不清（眨眼等）</span>
+      <span><kbd>Delete</kbd> 删除当前帧的标记</span>
+    </div>
+    <div class="keys" style="margin-top:6px">
+      <span><kbd>←</kbd><kbd>→</kbd> 前后一帧</span>
+      <span><kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 前后 5 帧</span>
+      <span><kbd>Home</kbd> 本轮开头</span>
+      <span><kbd>[</kbd><kbd>]</kbd> 上一轮 / 下一轮</span>
+      <span><kbd>空格</kbd> 慢速播放 / 暂停</span>
+    </div>
+    <p class="muted" style="margin:8px 0 0">标记会一直延续到下一个标记。所以只需在<strong>眼睛状态改变的那一帧</strong>按键：本轮第一帧先标一次，之后在眼睛开始移动的第一帧按 3，到达新位置的第一帧按 1 或 2。</p>
+  </div>
+  <div class="panel row">
+    <button id="prevTrial">上一轮</button>
+    <button id="nextTrial">下一轮</button>
+    <label><input id="mirror" type="checkbox" checked> 镜像视频</label>
+    <button id="mirrorCheck">检查镜像方向</button>
+    <button id="exportBtn" class="primary">导出标注 CSV</button>
+    <span id="msg" class="status muted" aria-live="polite"></span>
+  </div>
+</section>
+</main>
+
+<script>
+const PRE = 1.0, POST = 2.5;        // 标注窗口：名词出现前 1 秒到出现后 2.5 秒
+const LABELS = {1:'left', 2:'right', 3:'away', 4:'unknown'};
+const NAMES = {left:'左', right:'右', away:'别处', unknown:'看不清'};
+const $ = s => document.querySelector(s);
+const video = $('#video'), canvas = $('#timeline');
+let logRows = null, trialRows = null, videoFile = null, resumeRows = null;
+let fps = 30, trials = [], ti = 0, cur = 0, marks = {}, coder = '', storeKey = '';
+
+function parseCSV(text){
+  const lines = text.replace(/\r/g,'').split('\n').filter(l => l.trim());
+  const head = lines[0].split(',');
+  return lines.slice(1).map(l => { const v = l.split(','); const o = {}; head.forEach((h,i) => o[h] = v[i]); return o; });
+}
+async function readCSV(input){ const f = input.files[0]; return f ? parseCSV(await f.text()) : null; }
+
+function checkReady(){
+  const ok = videoFile && logRows && trialRows && $('#coderName').value.trim();
+  $('#startBtn').disabled = !ok;
+  $('#setupMsg').textContent = ok ? '准备就绪' : '请载入视频、log.csv、trials.csv，并填写名字';
+}
+$('#fVideo').onchange = e => { videoFile = e.target.files[0] || null; checkReady(); };
+$('#fLog').onchange = async e => { logRows = await readCSV(e.target); checkReady(); };
+$('#fTrials').onchange = async e => { trialRows = await readCSV(e.target); checkReady(); };
+$('#fResume').onchange = async e => { resumeRows = await readCSV(e.target); };
+$('#coderName').oninput = checkReady;
+
+$('#startBtn').onclick = async () => {
+  coder = $('#coderName').value.trim();
+  video.src = URL.createObjectURL(videoFile);
+  try {
+    await new Promise((res, rej) => { video.onloadedmetadata = res; video.onerror = rej; });
+  } catch(e) {
+    $('#setupMsg').innerHTML = '<span class="warn">浏览器无法播放这个视频。请先用 ffmpeg 转成 H.264（见说明）。</span>';
+    return;
+  }
+  const n = logRows.length, raw = n / video.duration;
+  fps = Math.abs(raw - Math.round(raw)) / raw < 0.01 ? Math.round(raw) : raw;
+  // 每轮的标注窗口
+  trials = trialRows.map(r => {
+    const seg = +r.seg, noun = +r.noun_t;
+    const frames = logRows.filter(l => +l.seg === seg && +l.t - noun >= -PRE && +l.t - noun <= POST)
+                          .map(l => ({f:+l.frame, t:+l.t, rel:+l.t - noun}));
+    return {trial:+r.trial, seg, noun, frames};
+  }).filter(t => t.frames.length);
+  storeKey = `lwlcode:${videoFile.name}:${n}:${coder}`;
+  marks = {};
+  try { const s = localStorage.getItem(storeKey); if (s) marks = JSON.parse(s); } catch(e) {}
+  if (resumeRows) marks = marksFromRows(resumeRows);
+  $('#setup').hidden = true; $('#coder').hidden = false;
+  const warn = Math.abs(raw - Math.round(raw)) / raw >= 0.01 ? `（注意：帧率 ${raw.toFixed(3)} 不是整数，请确认视频是用 passthrough 方式转换的）` : '';
+  say(`视频 ${video.duration.toFixed(2)} 秒，log.csv ${n} 帧，帧率 ${fps}${warn}`);
+  ti = firstUnfinished(); goFrame(trials[ti].frames[0].f);
+};
+
+function marksFromRows(rows){
+  const m = {}; let prev = {};
+  for (const r of rows){
+    if (!r.label || r.label === 'blank') continue;
+    const tr = r.trial;
+    if (prev[tr] !== r.label){ (m[tr] ||= {})[r.frame] = r.label; prev[tr] = r.label; }
+  }
+  return m;
+}
+function save(){ try { localStorage.setItem(storeKey, JSON.stringify(marks)); } catch(e) {} }
+function labelAt(trial, f){
+  const m = marks[trial.trial]; if (!m) return null;
+  let best = -1, lab = null;
+  for (const k in m){ const kf = +k; if (kf <= f && kf > best){ best = kf; lab = m[k]; } }
+  return lab;
+}
+function done(trial){ return labelAt(trial, trial.frames[0].f) !== null; }
+function firstUnfinished(){ const i = trials.findIndex(t => !done(t)); return i < 0 ? 0 : i; }
+
+function goFrame(f){
+  const tr = trials[ti], fr = tr.frames;
+  f = Math.max(fr[0].f, Math.min(fr[fr.length-1].f, f));
+  cur = f;
+  video.pause();
+  video.currentTime = (f + 0.5) / fps;   // 落在这一帧的中间，避免停到相邻帧
+  render();
+}
+// 用浏览器实际显示的帧来核对帧号
+if ('requestVideoFrameCallback' in HTMLVideoElement.prototype){
+  const onFrame = (now, meta) => {
+    const shown = Math.round(meta.mediaTime * fps);
+    if (!video.paused){ cur = shown; render(); if (shown >= trials[ti].frames.at(-1).f) video.pause(); }
+    else if (shown !== cur) $('#frameLabel').innerHTML = `第 ${cur} 帧 <span class="warn">（画面显示的是第 ${shown} 帧，请稍等或再按一次方向键）</span>`;
+    video.requestVideoFrameCallback(onFrame);
+  };
+  video.requestVideoFrameCallback(onFrame);
+}
+
+function render(){
+  const tr = trials[ti], fr = tr.frames, idx = fr.findIndex(x => x.f === cur);
+  const lab = labelAt(tr, cur);
+  $('#trialLabel').textContent = `第 ${ti+1} / ${trials.length} 轮`;
+  $('#frameLabel').textContent = `第 ${cur} 帧（本轮 ${idx+1} / ${fr.length}）`;
+  $('#timeLabel').textContent = idx >= 0 ? `相对名词 ${(fr[idx].rel*1000).toFixed(0)} ms` : '';
+  $('#curLabel').textContent = `当前：${lab ? NAMES[lab] : '未标'}` + (marks[tr.trial]?.[cur] ? '（标记点）' : '');
+  $('#progress').textContent = `已完成 ${trials.filter(done).length} / ${trials.length} 轮`;
+  drawTimeline();
+}
+
+function drawTimeline(){
+  const tr = trials[ti], fr = tr.frames, css = getComputedStyle(document.documentElement);
+  const w = canvas.clientWidth, h = 64, dpr = window.devicePixelRatio || 1;
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  const g = canvas.getContext('2d'); g.scale(dpr, dpr);
+  const cw = w / fr.length, col = k => css.getPropertyValue('--' + k).trim();
+  g.fillStyle = col('line'); g.fillRect(0, 0, w, h);
+  fr.forEach((x, i) => {
+    const lab = labelAt(tr, x.f);
+    g.fillStyle = col(lab || 'empty');
+    g.fillRect(i * cw + 0.5, 8, Math.max(1, cw - 1), 40);
+    if (marks[tr.trial]?.[x.f]){ g.fillStyle = col('ink'); g.fillRect(i * cw + 0.5, 50, Math.max(1, cw - 1), 5); }
+  });
+  const zero = fr.findIndex(x => x.rel >= 0);
+  if (zero >= 0){ g.fillStyle = col('ink'); g.fillRect(zero * cw - 1, 0, 2, h); }
+  const i = fr.findIndex(x => x.f === cur);
+  g.strokeStyle = '#e0352b'; g.lineWidth = 2; g.strokeRect(i * cw + 1, 5, Math.max(2, cw - 2), 46);
+}
+canvas.onclick = e => {
+  const r = canvas.getBoundingClientRect(), fr = trials[ti].frames;
+  const i = Math.floor((e.clientX - r.left) / r.width * fr.length);
+  goFrame(fr[Math.max(0, Math.min(fr.length-1, i))].f);
+};
+
+function setMark(lab){
+  const tr = trials[ti];
+  (marks[tr.trial] ||= {});
+  if (lab) marks[tr.trial][cur] = lab; else delete marks[tr.trial][cur];
+  save(); render();
+}
+function goTrial(k){
+  if (k < 0 || k >= trials.length) return;
+  ti = k; goFrame(trials[ti].frames[0].f);
+}
+
+document.addEventListener('keydown', e => {
+  if ($('#coder').hidden || e.target.tagName === 'INPUT') return;
+  const fr = trials[ti].frames, idx = fr.findIndex(x => x.f === cur);
+  const step = e.shiftKey ? 5 : 1;
+  if (e.key === 'ArrowRight'){ e.preventDefault(); goFrame(fr[Math.min(fr.length-1, idx + step)].f); }
+  else if (e.key === 'ArrowLeft'){ e.preventDefault(); goFrame(fr[Math.max(0, idx - step)].f); }
+  else if (e.key === 'Home'){ e.preventDefault(); goFrame(fr[0].f); }
+  else if (e.key === ']'){ goTrial(ti + 1); }
+  else if (e.key === '['){ goTrial(ti - 1); }
+  else if (LABELS[e.key]){ setMark(LABELS[e.key]); }
+  else if (e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); setMark(null); }
+  else if (e.code === 'Space'){
+    e.preventDefault();
+    if (video.paused){ video.playbackRate = 0.25; video.play(); }
+    else { video.pause(); goFrame(cur); }
+  }
+});
+$('#prevTrial').onclick = () => goTrial(ti - 1);
+$('#nextTrial').onclick = () => goTrial(ti + 1);
+$('#mirror').onchange = e => video.classList.toggle('mirror', e.target.checked);
+window.addEventListener('resize', () => { if (!$('#coder').hidden) drawTimeline(); });
+
+// 跳到被试注视屏幕最左边中间那个校准点的帧，用来确认镜像方向
+$('#mirrorCheck').onclick = () => {
+  const cal = logRows.filter(l => l.phase === 'calib' && +l.seg_t > 1.0 && +l.seg_t < 1.5);
+  if (!cal.length){ say('log.csv 里找不到校准帧'); return; }
+  const minX = Math.min(...cal.map(l => +l.dot_x));
+  const midY = cal.filter(l => +l.dot_x === minX).sort((a,b) => Math.abs(+a.dot_y - 491) - Math.abs(+b.dot_y - 491))[0];
+  video.pause(); video.currentTime = (+midY.frame + 0.5) / fps;
+  say(`现在显示的是第 ${midY.frame} 帧：被试在看屏幕最左边的校准点。眼睛应该朝画面左侧看；如果朝右，请切换“镜像视频”。按任意方向键回到标注。`);
+};
+
+$('#exportBtn').onclick = () => {
+  const out = ['coder,trial,seg,frame,t,t_from_noun,label'];
+  for (const tr of trials) for (const x of tr.frames)
+    out.push([coder, tr.trial, tr.seg, x.f, x.t.toFixed(4), x.rel.toFixed(4), labelAt(tr, x.f) || 'blank'].join(','));
+  const url = URL.createObjectURL(new Blob([out.join('\n')], {type:'text/csv'}));
+  const a = document.createElement('a'); a.href = url; a.download = `manual_${coder}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const unfinished = trials.filter(t => !done(t)).length;
+  say(unfinished ? `已导出。还有 ${unfinished} 轮的第一帧没有标记。` : '已导出，所有轮次都已标注。');
+};
+function say(t){ $('#msg').textContent = t; }
+</script>
+</body>
+</html>
