@@ -1,0 +1,99 @@
+PSYCHOMETRICS: HOW TO GET COMPARABLE NUMBERS FROM ANY GAZE MODEL
+==================================================================
+
+Goal: every model we test (UniGaze or another one) is scored with the SAME psychometric
+definitions against the SAME manual coding. Only the gaze model changes; everything from
+"which picture is looked at in each frame" onward is shared code: analysis/psychometrics.py.
+
+
+1. WHAT YOU NEED FOR ONE SESSION
+--------------------------------
+a) The session files from recording/record_session.py: log.csv, trials.csv, session.json
+b) A manual coding file made with coding/lwl_coder.html (e.g. manual_Cai_Peng.csv)
+   - Coding depends only on the video, not on the model: code a session ONCE and reuse
+     the same file for every model.
+   - Several coders: pass all files; the first one is the reference.
+c) Your model's labels per frame, as a CSV with these columns (other columns are ignored):
+
+     frame    video frame number, starting at 0 (row i of log.csv = frame i of video.mp4)
+     target   0 = target on the left, 1 = target on the right (copy it from log.csv)
+     aoi      left / right / away / missing   (exactly these words)
+
+   "missing" = the model gave no estimate for that frame (no face, blink, error).
+
+
+2. GETTING THAT CSV FROM YOUR MODEL
+-----------------------------------
+Case A: your model outputs gaze ANGLES (pitch, yaw) per frame
+   Save a CSV with columns frame, pitch, yaw (radians; empty when no estimate), then:
+
+     python analysis/analyze_session.py --session <session folder> --gaze <your_model.csv> --out results/<session>_<model>
+
+   This calibrates on the 9 dots, reports accuracy in degrees, and writes frames.csv
+   with the three columns above. Same calibration code for every model.
+
+Case B: your model outputs SCREEN COORDINATES (x, y in pixels) per frame
+   Write frames.csv yourself: aoi = "left" or "right" if (x, y) falls inside that
+   rectangle in session.json "aois" ([x1, y1, x2, y2], left first), else "away";
+   "missing" when there is no estimate. Copy frame and target from log.csv.
+
+Either way: one row per video frame, no frames dropped or reordered.
+
+
+3. RUN
+------
+  python analysis/psychometrics.py --frames results/<session>_<model>/frames.csv \
+      --manual <session folder>/manual_A.csv [<session folder>/manual_B.csv] \
+      --out results/<session>_<model>/psy
+
+Name output folders by session AND model so results never overwrite each other.
+
+
+4. KEEP THESE SETTINGS THE SAME FOR EVERY MODEL
+-----------------------------------------------
+Use the defaults. If the team decides to change one, change it for ALL models and
+write the new value in the report.
+
+  --win 0.3 1.8       analysis window after noun onset (s)
+  --rt_range 0.3 1.8  valid reaction times (s)
+  --min_run 3         looks shorter than 3 frames = noise, merged into the previous look
+  --max_gap 3         up to 3 missing frames are filled if the state is the same on both sides
+  --min_fps 20        trials recorded below 20 fps are excluded
+
+The same cleaning is applied to the model AND to the manual coding.
+
+
+5. DEFINITIONS (per trial; time = log.csv "t" minus the noun onset)
+-------------------------------------------------------------------
+  accuracy         time on target / (time on target + time on distractor), inside --win
+  rt_s             only trials that are NOT on the target at noun onset: first frame after
+                   onset where the eyes leave the starting state. Valid (rt_valid) only if
+                   inside --rt_range AND the next picture reached is the target.
+  arrival_s        first frame on the target after noun onset
+  first_fix_s      duration of the first unbroken look at the target
+  dwell_target_s   total time on the target after noun onset
+  n_shifts         number of changes between target / distractor / away after noun onset
+  onset_state      where the eyes are at noun onset (blink at onset: last state within 0.3 s before)
+
+
+6. OUTPUTS
+----------
+  comparison.csv     per measure: manual mean, model mean, bias (model - manual), MAE, r
+  trial_metrics.csv  every measure for every trial, for each coder and the model
+  agreement.json     frame agreement (percent, Cohen's kappa), best time shift, settings used
+  raster.png         each trial: manual coding vs model, frame by frame
+  timecourse.png     share of looking to the target around noun onset
+  scatter.png        each measure: manual (x) vs model (y), one point per trial
+
+For the report, take the numbers from comparison.csv and agreement.json.
+Do NOT use trials_model.csv from analyze_session.py: it is an early rough version with
+different definitions.
+
+
+7. QUICK CHECKS BEFORE TRUSTING A RESULT
+----------------------------------------
+- Your frames.csv has exactly as many rows as log.csv.
+- calibration.png (case A): estimates sit around their dots.
+- raster.png: the model's bands look like the manual ones, not shifted or mirrored.
+  Left and right swapped everywhere = a mirrored x axis in your model's output.
+- agreement.json "settings": same values as the other models' runs.
