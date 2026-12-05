@@ -1,0 +1,71 @@
+{
+  "model_vs_Yiran_raw": {
+    "frames": 1259,
+    "percent": 95.1,
+    "kappa": 0.872
+  },
+  "model_vs_Yiran_cleaned": {
+    "frames": 1259,
+    "percent": 96.1,
+    "kappa": 0.896
+  },
+  "confusion_raw_rows_reference_cols_model": {
+    "distractor": {
+      "away": 25,
+      "distractor": 271,
+      "target": 0
+    },
+    "target": {
+      "away": 28,
+      "distractor": 9,
+      "target": 926
+    }
+  },
+  "lag": {
+    "best_shift_frames": -1,
+    "approx_ms": -33,
+    "meaning": "positive = model is later than the reference",
+    "agreement_by_shift": {
+      "-10": 0.7673,
+      "-9": 0.7863,
+      "-8": 0.8083,
+      "-7": 0.8315,
+      "-6": 0.8543,
+      "-5": 0.8791,
+      "-4": 0.905,
+      "-3": 0.9313,
+      "-2": 0.9563,
+      "-1": 0.9743,
+      "0": 0.9698,
+      "1": 0.9455,
+      "2": 0.919,
+      "3": 0.8921,
+      "4": 0.8637,
+      "5": 0.8374,
+      "6": 0.813,
+      "7": 0.7898,
+      "8": 0.7678,
+      "9": 0.7507,
+      "10": 0.7384
+    }
+  },
+  "excluded_trials_low_fps": [],
+  "settings": {
+    "frames": "results/test01/resnet34_s3/frames_halves.csv",
+    "manual": [
+      "data/test01/manual_Yiran.csv"
+    ],
+    "out": "results/test01/resnet34_s3/psy_halves",
+    "win": [
+      0.3,
+      1.8
+    ],
+    "rt_range": [
+      0.3,
+      1.8
+    ],
+    "min_run": 3,
+    "max_gap": 3,
+    "min_fps": 20
+  }
+}

@@ -1,0 +1,9 @@
+metric,source,n_trials,reference_mean,source_mean,bias,mae,r
+accuracy,model,12,0.92,0.908,-0.011,0.041,0.819
+rt_s,model,4,0.386,0.327,-0.059,0.059,0.949
+arrival_s,model,12,0.157,0.213,0.056,0.072,0.746
+first_fix_s,model,12,1.454,0.953,-0.5,0.789,0.277
+dwell_target_s,model,12,2.232,1.903,-0.328,0.34,-0.089
+n_shifts,model,12,1.5,3.917,2.417,2.583,0.072
+rt_valid_same,model,12,0.333,0.75,,,
+onset_state_same,model,12,,0.75,,,

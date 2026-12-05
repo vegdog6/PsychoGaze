@@ -230,8 +230,15 @@ t_fps = time.perf_counter()                      # measure the real frame rate (
 for _ in range(30):
     cap.read()
 fps = round(30 / (time.perf_counter() - t_fps))
-writer = cv2.VideoWriter(os.path.join(args.out, "video.mp4"), cv2.VideoWriter_fourcc(*"mp4v"),
-                         fps, (frame.shape[1], frame.shape[0]))
+# H.264 ("avc1") plays in QuickTime and browsers; fall back to MPEG-4 Part 2 ("mp4v") if it is not available
+for codec in ("avc1", "mp4v"):
+    writer = cv2.VideoWriter(os.path.join(args.out, "video.mp4"), cv2.VideoWriter_fourcc(*codec),
+                             fps, (frame.shape[1], frame.shape[0]))
+    if writer.isOpened():
+        break
+    writer.release()
+if not writer.isOpened():
+    raise SystemExit("Cannot create video.mp4 (no usable video codec)")
 
 rows, n, completed, sync, player = [], 0, False, {}, None
 try:

@@ -1,0 +1,43 @@
+{
+  "frames": 3111,
+  "frames_with_gaze": 3111,
+  "fps_mean": 29.99,
+  "max_frame_gap_ms": 37.6,
+  "features": [
+    "yaw",
+    "pitch"
+  ],
+  "skip_s": 0.6,
+  "calibration_dots_dropped": [],
+  "calibration": {
+    "x": [
+      944.01,
+      52.6,
+      -0.37
+    ],
+    "y": [
+      179.58,
+      -4.65,
+      -41.83
+    ]
+  },
+  "accuracy_deg": {
+    "calib": 1.65,
+    "valid": 1.67,
+    "valid2": 4.39
+  },
+  "precision_rms_deg": {
+    "calib": 0.89,
+    "valid": 0.62,
+    "valid2": 0.72
+  },
+  "drift_deg_valid2_minus_valid": 2.72,
+  "lwl_aoi_share": {
+    "right": 0.426,
+    "left": 0.37,
+    "away": 0.205
+  },
+  "deg_per_px_at_center": 0.0192,
+  "trials_correct": 12,
+  "first_target_look_s_median": 0.062
+}

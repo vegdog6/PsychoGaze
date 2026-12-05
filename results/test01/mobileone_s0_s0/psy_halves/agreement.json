@@ -1,0 +1,71 @@
+{
+  "model_vs_Yiran_raw": {
+    "frames": 1259,
+    "percent": 91.7,
+    "kappa": 0.79
+  },
+  "model_vs_Yiran_cleaned": {
+    "frames": 1259,
+    "percent": 94.3,
+    "kappa": 0.849
+  },
+  "confusion_raw_rows_reference_cols_model": {
+    "distractor": {
+      "away": 29,
+      "distractor": 257,
+      "target": 28
+    },
+    "target": {
+      "away": 24,
+      "distractor": 23,
+      "target": 898
+    }
+  },
+  "lag": {
+    "best_shift_frames": -1,
+    "approx_ms": -33,
+    "meaning": "positive = model is later than the reference",
+    "agreement_by_shift": {
+      "-10": 0.7366,
+      "-9": 0.7559,
+      "-8": 0.7782,
+      "-7": 0.8017,
+      "-6": 0.8265,
+      "-5": 0.8515,
+      "-4": 0.8794,
+      "-3": 0.9076,
+      "-2": 0.9344,
+      "-1": 0.9527,
+      "0": 0.9515,
+      "1": 0.9286,
+      "2": 0.9053,
+      "3": 0.8798,
+      "4": 0.853,
+      "5": 0.8299,
+      "6": 0.8071,
+      "7": 0.7855,
+      "8": 0.767,
+      "9": 0.748,
+      "10": 0.7357
+    }
+  },
+  "excluded_trials_low_fps": [],
+  "settings": {
+    "frames": "results/test01/mobileone_s0_s0/frames_halves.csv",
+    "manual": [
+      "data/test01/manual_Yiran.csv"
+    ],
+    "out": "results/test01/mobileone_s0_s0/psy_halves",
+    "win": [
+      0.3,
+      1.8
+    ],
+    "rt_range": [
+      0.3,
+      1.8
+    ],
+    "min_run": 3,
+    "max_gap": 3,
+    "min_fps": 20
+  }
+}

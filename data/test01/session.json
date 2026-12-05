@@ -1,0 +1,92 @@
+{
+  "task": "lwl",
+  "screen": [
+    1512,
+    982
+  ],
+  "aois": [
+    [
+      157.04999999999998,
+      270.04999999999995,
+      598.95,
+      711.95
+    ],
+    [
+      913.05,
+      270.04999999999995,
+      1354.95,
+      711.95
+    ]
+  ],
+  "aoi_names": [
+    "left",
+    "right"
+  ],
+  "dist_cm": 60.0,
+  "screen_cm": 30.4,
+  "condition": "still",
+  "completed": true,
+  "n_frames": 3111,
+  "preview_s": 1.5,
+  "post_s": 2.5,
+  "audio_sync": {
+    "method": "sounddevice_dac_time",
+    "output_latency_s": 0.0503
+  },
+  "stimuli": {
+    "sr": 22050,
+    "pairs": [
+      [
+        "moon",
+        "fish"
+      ],
+      [
+        "star",
+        "vase"
+      ],
+      [
+        "snake",
+        "man"
+      ]
+    ],
+    "source": "say",
+    "items": {
+      "fish": {
+        "audio": "audio/fish.wav",
+        "noun_onset": 0.781,
+        "dur": 1.5144,
+        "image": "images/fish.png"
+      },
+      "man": {
+        "audio": "audio/man.wav",
+        "noun_onset": 0.781,
+        "dur": 1.4969,
+        "image": "images/man.png"
+      },
+      "moon": {
+        "audio": "audio/moon.wav",
+        "noun_onset": 0.781,
+        "dur": 1.4924,
+        "image": "images/moon.png"
+      },
+      "snake": {
+        "audio": "audio/snake.wav",
+        "noun_onset": 0.781,
+        "dur": 1.5727,
+        "image": "images/snake.png"
+      },
+      "star": {
+        "audio": "audio/star.wav",
+        "noun_onset": 0.781,
+        "dur": 1.5758,
+        "image": "images/star.png"
+      },
+      "vase": {
+        "audio": "audio/vase.wav",
+        "noun_onset": 0.781,
+        "dur": 1.5542,
+        "image": "images/vase.png"
+      }
+    }
+  }
+}

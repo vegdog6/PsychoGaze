@@ -1,0 +1,13 @@
+trial,seg,left,right,word,target,noun_t
+0,14,vase,star,star,1,29.3389
+1,16,fish,moon,fish,0,34.955
+2,18,man,snake,man,0,40.8328
+3,20,fish,moon,moon,1,46.6664
+4,22,man,snake,snake,1,52.5799
+5,24,vase,star,vase,0,58.4993
+6,26,moon,fish,fish,1,64.1221
+7,28,snake,man,snake,0,69.9546
+8,30,star,vase,star,0,75.7442
+9,32,moon,fish,moon,0,81.6366
+10,34,snake,man,man,1,87.3253
+11,36,star,vase,vase,1,93.2593
